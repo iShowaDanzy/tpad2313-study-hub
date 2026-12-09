@@ -9,8 +9,8 @@
   "use strict";
 
   const LINKS = {
-    theoryTown: "https://claude.ai/artifact/FXABBBfaLjmigV4qBkhdZJ",
-    negaraMini: "https://claude.ai/artifact/PMqaQurm7PZbEJMo7yZgxe",
+    theoryTown: "theory-town/index.html",
+    negaraMini: "negara-mini/index.html",
     hotSeat: "https://claude.ai/artifact/9pSe2fJS6YtjEFYcWVudCx"
   };
 

@@ -1,0 +1,663 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Negara Mini</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen game. 2.5D diorama stage on the left, guide panel on the right (stacks under the stage on phones). */
+:root{
+  --sky1:#9fd8ff; --sky2:#e9f7ff; --bg:#f3f8fc; --ink:#17263a; --muted:#57697e;
+  --panel:#ffffff; --chip:#f2f7fb; --line:#d6e2ee; --accent:#2a64f0; --accent-ink:#ffffff;
+  --good:#138a52; --good-bg:#e3f6ec; --bad:#c43a33; --bad-bg:#fbe9e7;
+  --c0:#f5a300; --c1:#2f7bff; --c2:#e43d7a; --t0:#a86a00; --t1:#1f5fd8; --t2:#b8245c;
+  --cloud:rgba(255,255,255,.85); --shadow:0 12px 34px rgba(24,52,92,.16);
+  --f-display:'Fredoka','Baloo 2','Trebuchet MS',system-ui,sans-serif;
+  --f-body:'Nunito','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --sky1:#0b1431; --sky2:#28396f; --bg:#0e1530; --ink:#ecf1ff; --muted:#a6b3d6;
+  --panel:#121a38; --chip:#18224a; --line:#2a3866; --accent:#6c97ff; --accent-ink:#0b1431;
+  --good:#4fd08f; --good-bg:#123326; --bad:#ff8a80; --bad-bg:#3a1a1c;
+  --t0:#ffc552; --t1:#86b4ff; --t2:#ff7fab; --cloud:rgba(255,255,255,.08); --shadow:0 12px 34px rgba(0,0,0,.45);
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --sky1:#0b1431; --sky2:#28396f; --bg:#0e1530; --ink:#ecf1ff; --muted:#a6b3d6;
+  --panel:#121a38; --chip:#18224a; --line:#2a3866; --accent:#6c97ff; --accent-ink:#0b1431;
+  --good:#4fd08f; --good-bg:#123326; --bad:#ff8a80; --bad-bg:#3a1a1c;
+  --t0:#ffc552; --t1:#86b4ff; --t2:#ff7fab; --cloud:rgba(255,255,255,.08); --shadow:0 12px 34px rgba(0,0,0,.45);
+  color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;overflow:hidden}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+#app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+#stage{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2));touch-action:none;user-select:none}
+#c{display:block;width:100%;height:100%;position:relative;z-index:1}
+#labels,#topbar,#banner,#tip,#toast,#hint{z-index:2}
+#panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panelScroll{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+#nav{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+@media (max-width:860px){
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,50%) minmax(0,1fr)}
+  #panel{border-left:0;border-top:1px solid var(--line)}
+}
+
+/* clouds */
+.cloud{position:absolute;height:34px;width:120px;background:var(--cloud);border-radius:999px;animation:drift linear infinite;pointer-events:none}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:56px;height:56px;left:18px;top:-26px}.cloud::after{width:40px;height:40px;left:62px;top:-16px}
+.cl1{top:16%;animation-duration:95s;animation-delay:-20s}.cl2{top:34%;animation-duration:140s;animation-delay:-80s;transform:scale(.7)}.cl3{top:62%;animation-duration:120s;animation-delay:-50s}
+@keyframes drift{from{left:-160px}to{left:110%}}
+@media (prefers-reduced-motion:reduce){.cloud{animation:none;left:20%}}
+
+/* top bar */
+#topbar{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.logo{white-space:nowrap;font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.06em;background:var(--panel);padding:6px 12px;border-radius:12px;box-shadow:var(--shadow);display:flex;gap:8px;align-items:center}
+.logo i{width:12px;height:12px;border-radius:3px;background:conic-gradient(var(--c0) 0 33%,var(--c1) 0 66%,var(--c2) 0);transform:rotate(45deg)}
+.pill{white-space:nowrap;font-size:13px;font-weight:700;background:var(--panel);color:var(--muted);padding:7px 11px;border-radius:999px;box-shadow:var(--shadow)}
+.spacer{flex:1}
+.ib{width:36px;height:36px;border-radius:11px;border:0;background:var(--panel);box-shadow:var(--shadow);font-size:18px;display:grid;place-items:center}
+.ib.off{opacity:.45}
+@media (max-width:640px){.pill{display:none}.logo{font-size:15px}}
+@media (min-width:861px) and (max-width:1180px){.pill{display:none}}
+@media (max-width:420px){.ib{width:32px;height:32px;font-size:16px}#topbar{gap:5px}.logo{padding:6px 9px}}
+@media (max-width:1100px){.dl{font-size:11px;padding:2px 4px}.dl .ch{min-width:16px;height:16px;font-size:10px}}
+#panelScroll.wfirst #widget{order:-1}#panelScroll.wfirst #stepCard{order:-2}
+
+#banner{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;transition:opacity .3s;pointer-events:none}
+#banner.hide{opacity:0}
+#hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:var(--panel);padding:5px 10px;border-radius:999px;opacity:.9;pointer-events:none}
+@media (max-width:860px){#hint{display:none}}
+
+/* district labels over the 3D scene (always light pills, they sit on the grass) */
+#labels{position:absolute;inset:0;pointer-events:none}
+.dl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.94);color:#17263a;padding:3px 5px;border-radius:10px;box-shadow:0 4px 12px rgba(20,40,70,.2);font-weight:800;font-size:12px;opacity:0;transition:opacity .25s;white-space:nowrap}
+.dl.show{opacity:1}
+.dl .dn{font-size:10px;color:#6a7b90;padding:0 2px}
+.dl .ch{min-width:19px;height:19px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:11px;transition:transform .2s}
+.dl .ch.win{transform:scale(1.28);box-shadow:0 0 0 2px #17263a}
+.dl .ch.out{opacity:.35;text-decoration:line-through}
+.dl .rd{font-size:9px;color:#6a7b90;padding-left:2px}
+.dl .tie{font-size:10px;color:#c43a33}
+.ch.k0{background:#f5a300}.ch.k1{background:#2f7bff}.ch.k2{background:#e43d7a}
+.plabel{position:absolute;left:0;top:0;background:rgba(23,38,58,.88);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;pointer-events:none}
+
+#tip{position:absolute;left:0;top:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:12px;padding:8px 10px;font-size:12.5px;pointer-events:none;opacity:0;transition:opacity .15s;min-width:170px}
+#tip.show{opacity:1}
+#tip .tt{font-weight:800;margin-bottom:4px}
+#tip .rk{display:flex;align-items:center;gap:6px;line-height:1.6}
+#tip .rk b{width:28px;color:var(--muted);font-size:11px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.d0{background:var(--c0)}.d1{background:var(--c1)}.d2{background:var(--c2)}
+#toast{position:absolute;left:50%;bottom:44px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-weight:700;font-size:13.5px;padding:10px 16px;border-radius:14px;opacity:0;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* title screen */
+#title{position:absolute;inset:0;display:flex;align-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 88%,transparent) 0%,color-mix(in srgb,var(--bg) 55%,transparent) 55%,transparent 80%);transition:opacity .45s;z-index:5;overflow:auto}
+#title.hide{opacity:0;pointer-events:none}
+.tcard{max-width:520px;display:flex;flex-direction:column;gap:14px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.tcard h1{font-family:var(--f-display);font-size:clamp(44px,7vw,76px);line-height:.95;margin:0;letter-spacing:.01em;text-wrap:balance}
+.tcard h1 span{display:block;font-size:.42em;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-top:8px}
+.tcard p{margin:0;font-size:16px;line-height:1.5;max-width:44ch}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lv{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:9px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:78px}
+.lv .n{font-family:var(--f-display);font-weight:700;font-size:13px;color:var(--muted)}
+.lv .nm{font-weight:800;font-size:12.5px;line-height:1.15}
+.lv .en{font-size:11px;color:var(--muted);line-height:1.2}
+.lv.play{border:2px solid var(--accent);box-shadow:var(--shadow)}
+.lv.play .n{color:var(--accent)}
+.lv.lock{opacity:.62}
+.fine{font-size:12px;color:var(--muted)}
+@media (max-width:860px){#title{position:fixed;z-index:30;align-items:flex-start;background:color-mix(in srgb,var(--bg) 92%,transparent)}}
+@media (max-width:560px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* panel */
+.card{background:var(--chip);border:1px solid var(--line);border-radius:16px;padding:14px}
+.prog{display:flex;gap:4px;margin-bottom:10px}
+.prog i{flex:1;height:5px;border-radius:9px;background:var(--line)}
+.prog i.on{background:var(--accent)}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.st{font-family:var(--f-display);font-size:23px;font-weight:600;margin:2px 0 8px;line-height:1.15;text-wrap:balance}
+.sx{line-height:1.55;font-size:14.5px;display:flex;flex-direction:column;gap:8px}
+.sx p{margin:0}
+.pn{font-weight:800}.p0{color:var(--t0)}.p1{color:var(--t1)}.p2{color:var(--t2)}
+.insight{border-radius:14px;padding:11px 13px;background:var(--good-bg);color:var(--ink);font-size:14px;line-height:1.5;border:1px solid color-mix(in srgb,var(--good) 35%,transparent)}
+.insight b.h{display:block;color:var(--good);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.my{background:color-mix(in srgb,var(--accent) 10%,var(--chip));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.my b.h{color:var(--accent);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;display:block}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px;font-weight:800}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1}
+.btn.big{font-size:17px;padding:13px 20px;align-self:flex-start;flex:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* results */
+.rt{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;margin:2px 0 6px}
+.rt .sub{font-weight:600;font-size:12px;color:var(--muted)}
+.bar{display:flex;height:26px;border-radius:9px;overflow:hidden;background:var(--line)}
+.seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;transition:width .9s cubic-bezier(.2,.8,.2,1);overflow:hidden;white-space:nowrap}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.leg span{display:flex;align-items:center;gap:5px}
+.cells{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.cell{height:26px;border-radius:7px;background:var(--line);transition:background .3s,transform .3s;position:relative}
+.cell.f{transform:scale(1.04)}
+.cell:nth-child(5)::after{content:"";position:absolute;right:-4px;top:-5px;bottom:-5px;border-right:2px dashed var(--ink);opacity:.55}
+.cnote{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:5px}
+.mm{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.mm .lab{display:flex;justify-content:space-between;font-size:13px}
+.meter{height:9px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--good),#f5a300 50%,var(--bad));background-size:220px 100%;transition:width .8s}
+.gov{margin-top:10px;font-size:13.5px;font-weight:700;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--chip);border:1px solid var(--line);padding:4px;border-radius:14px}
+.tabs button{border:0;background:transparent;border-radius:10px;padding:8px 4px;font-weight:800;font-size:13px;line-height:1.1}
+.tabs button small{display:block;font-weight:600;font-size:10.5px;color:var(--muted)}
+.tabs button.on{background:var(--panel);box-shadow:var(--shadow);color:var(--accent)}
+.mx{font-size:13px;color:var(--muted);line-height:1.45;margin-top:10px}
+
+table.qt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.qt th{font-size:11px;text-align:right;color:var(--muted);font-weight:700;padding:3px 4px}
+.qt th:first-child,.qt td:first-child{text-align:left}
+.qt td{padding:5px 4px;text-align:right;border-top:1px solid var(--line)}
+.qt tr.x td{background:color-mix(in srgb,var(--c0) 12%,transparent)}
+.coal{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.coal button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
+.coal button.on{border-color:var(--ink)}
+.cres{font-weight:700;font-size:13.5px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.cres.ok{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+
+.mission h4{margin:0 0 6px;font-family:var(--f-display);font-size:18px;font-weight:600}
+.seg2{display:flex;gap:4px;margin-bottom:8px}
+.seg2 button{flex:1;border:2px solid var(--line);background:var(--panel);border-radius:10px;padding:7px;font-weight:800;font-size:13px}
+.seg2 button.on{border-color:var(--accent);color:var(--accent)}
+.mstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.mstat div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px;text-align:center;font-size:11.5px;color:var(--muted);font-weight:700}
+.mstat b{display:block;font-family:var(--f-display);font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.mission p{margin:0;font-size:13.5px;line-height:1.5}
+
+.q{display:flex;flex-direction:column;gap:6px}
+.q .qq{font-weight:800;line-height:1.4}
+.q button{text-align:left;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 11px;font-weight:600;font-size:13.5px;line-height:1.35}
+.q button.right{border-color:var(--good);background:var(--good-bg)}
+.q button.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.q .ex{font-size:13px;line-height:1.45;color:var(--muted)}
+.stars{font-family:var(--f-display);font-size:44px;letter-spacing:6px;color:var(--c0)}
+ul.tk{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.45;font-size:14px}
+</style>
+
+<div id="app">
+  <section id="stage" aria-label="Negara Mini 3D island">
+    <div class="cloud cl1"></div><div class="cloud cl2"></div><div class="cloud cl3"></div>
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <header id="topbar">
+      <div class="logo"><i></i>NEGARA MINI</div>
+      <div class="pill">Level 5 · Pilihan Raya</div>
+      <div class="spacer"></div>
+      <button class="ib" id="bLab" aria-label="Show or hide district counts" title="District counts">#</button>
+      <button class="ib" id="bRotL" aria-label="Rotate view left" title="Rotate left">↺</button>
+      <button class="ib" id="bRotR" aria-label="Rotate view right" title="Rotate right">↻</button>
+      <button class="ib" id="bSnd" aria-label="Toggle sound" title="Sound">♪</button>
+      <button class="ib" id="bMenu" aria-label="Back to level map" title="Level map">☰</button>
+    </header>
+    <div id="banner" class="hide"></div>
+    <div id="tip"></div>
+    <div id="toast"></div>
+    <div id="hint">Drag to pan · scroll or pinch to zoom · ↺ ↻ to rotate</div>
+    <div id="title">
+      <div class="tcard">
+        <div class="kicker">Intro to Political Science · playable</div>
+        <h1>Negara Mini<span>Run a tiny country. Learn how politics works.</span></h1>
+        <p>Each level adds one layer to your island nation, from life without rules to elections, Parliament and the world stage. Level 5 is playable now.</p>
+        <button class="btn primary big" id="bStart">Play Level 5: Pilihan Raya →</button>
+        <div class="levels" id="levels"></div>
+        <div class="fine">Draft level map. It will be re-ordered to match the course syllabus.</div>
+      </div>
+    </div>
+  </section>
+  <aside id="panel" aria-label="Guide">
+    <div id="panelScroll">
+      <div id="stepCard" class="card"></div>
+      <div id="tabsWrap"></div>
+      <div id="results" class="card" hidden></div>
+      <div id="widget"></div>
+    </div>
+    <div id="nav"></div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+
+/* ---------------- data ---------------- */
+const PARTIES=[{n:'Matahari',en:'Sun',col:0xf5a300},{n:'Bulan',en:'Moon',col:0x2f7bff},{n:'Bintang',en:'Star',col:0xe43d7a}];
+const PN=PARTIES.map(p=>p.n);
+const pn=p=>`<span class="pn p${p}">${PN[p]}</span>`;
+const dot=p=>`<i class="dot d${p}"></i>`;
+// 9 districts x 9 voters. "SM" = 1st Matahari, 2nd Bulan (3rd is the remaining party).
+const FAIR=[
+ "SM SB SM SB SM MS MB BS BM","SM SB SM MS MS MB MS BS BS","SM SB SM MS MB MS MB BM BM",
+ "SM SB SM SB MS MB MS BS BM","SM SB SM MS MB MS MS BS BS","SM SB SM MS MS MB MS BS BM",
+ "SM SB SM SB SM MS MB BS BM","SM SB SM SB MS MB MS BM BM","SM SB SM MS MB MS MB BM BM"];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const L={S:0,M:1,B:2};
+const V=[];
+FAIR.forEach((row,d)=>{const r=rng(900+d*17);const sl=[0,1,2,3,4,5,6,7,8];for(let i=8;i>0;i--){const j=Math.floor(r()*(i+1));[sl[i],sl[j]]=[sl[j],sl[i]]}
+  row.split(' ').forEach((t,i)=>{const f=L[t[0]],s=L[t[1]];V.push({id:V.length,first:f,second:s,prefs:[f,s,3-f-s],d0:d,s0:sl[i],d,s:sl[i]})})});
+const ND=9;
+const inD=d=>V.filter(v=>v.d===d);
+function national(){const c=[0,0,0];V.forEach(v=>c[v.first]++);return c}
+function tallies(){return Array.from({length:ND},(_,d)=>{const c=[0,0,0];inD(d).forEach(v=>c[v.first]++);return c})}
+function uniqueMax(c){const m=Math.max(...c);const w=c.map((x,i)=>x===m?i:-1).filter(i=>i>=0);return w.length===1?w[0]:-1}
+function fptp(){const t=tallies();const win=t.map(uniqueMax);const seats=[0,0,0];let tied=0;win.forEach(w=>w<0?tied++:seats[w]++);return{kind:'fptp',tallies:t,win,seats,tied}}
+function irvRounds(d){const vs=inD(d);let rem=[0,1,2];const rounds=[];
+  for(;;){const counts=[0,0,0];const top=new Map();vs.forEach(v=>{const c=v.prefs.find(p=>rem.includes(p));counts[c]++;top.set(v.id,c)});
+    const w=rem.find(p=>counts[p]*2>vs.length);
+    if(w!==undefined||rem.length===1){rounds.push({counts,top,winner:w!==undefined?w:rem[0]});return rounds}
+    let lo=rem[0];rem.forEach(p=>{if(counts[p]<counts[lo])lo=p});
+    rounds.push({counts,top,out:lo});rem=rem.filter(p=>p!==lo)}}
+function irv(){const rounds=[],win=[],seats=[0,0,0];for(let d=0;d<ND;d++){const r=irvRounds(d);rounds.push(r);const w=r[r.length-1].winner;win.push(w);seats[w]++}return{kind:'irv',rounds,win,seats,tied:0}}
+function pr(){const nat=national();const q=V.length/ND;const base=nat.map(x=>Math.floor(x/q));const rem=nat.map((x,i)=>x-base[i]*q);
+  const left=ND-base.reduce((a,b)=>a+b,0);const order=[0,1,2].sort((a,b)=>rem[b]-rem[a]||nat[b]-nat[a]);const seats=[...base];
+  for(let k=0;k<left;k++)seats[order[k%3]]++;return{kind:'pr',nat,quota:q,base,rem,seats,tied:0}}
+function mismatch(seats){const nat=national(),tv=V.length;let s=0;for(let p=0;p<3;p++)s+=Math.abs(seats[p]/ND-nat[p]/tv);return Math.round(s*50)}
+
+/* ---------------- sound ---------------- */
+let actx=null,muted=false;
+function sfx(f=520,d=.1,type='sine',vol=.045,slide=0,delay=0){if(muted)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime+delay;const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t0+d);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+const SND={pop:()=>sfx(660,.09,'triangle',.05,1.5),hop:()=>sfx(420,.07,'sine',.03,1.8),fly:()=>sfx(300,.25,'triangle',.03,2.2),seat:p=>sfx([523,659,784][p]||600,.16,'square',.025),
+  win:()=>{[523,659,784,1046].forEach((f,i)=>sfx(f,.18,'triangle',.05,0,i*.09))},err:()=>sfx(200,.18,'sawtooth',.03,.7),swap:()=>sfx(350,.3,'sine',.04,2)};
+
+/* ---------------- three.js scene ---------------- */
+const stage=$('#stage'),canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setClearColor(0x000000,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.OrthographicCamera(-10,10,10,-10,1,400);
+scene.add(new THREE.HemisphereLight(0xffffff,0xa9bfa0,.82));
+const sunL=new THREE.DirectionalLight(0xffffff,.62);sunL.position.set(-17,28,9);sunL.target.position.set(-5,0,-5);
+sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});sunL.shadow.bias=-.0006;
+scene.add(sunL,sunL.target);
+const world=new THREE.Group();scene.add(world);
+function bx(parent,w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function stackIsland(parent,w,d){bx(parent,w,.6,d,0x86d06f,0,-.3,0);
+  [[.94,0x9a7048],[.74,0x86613d],[.5,0x6f4f31],[.27,0x5c4129]].forEach(([k,c],i)=>bx(parent,w*k,1,d*k,c,0,-1.1-i,0))}
+function tree(parent,x,z,s=1){const t=new THREE.Mesh(new THREE.CylinderGeometry(.1*s,.14*s,.7*s,6),new THREE.MeshLambertMaterial({color:0x7a5532}));t.position.set(x,.35*s,z);t.castShadow=true;parent.add(t);
+  [[0,1.0,.62],[0,1.55,.46]].forEach(([_,y,r])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r*s,.9*s,7),new THREE.MeshLambertMaterial({color:0x3f9d52}));c.position.set(x,y*s,z);c.castShadow=true;parent.add(c)})}
+function bush(parent,x,z){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,0),new THREE.MeshLambertMaterial({color:0x5bb86a}));b.position.set(x,.22,z);b.castShadow=true;parent.add(b)}
+
+// main island with 9 districts
+const island=new THREE.Group();world.add(island);stackIsland(island,13.4,13.4);
+const BASE=new THREE.Color(0xeef5e4),DIM=new THREE.Color(0xd9ded6),RIM=new THREE.Color(0xfbf3dc);
+const plots=[];
+for(let r=0;r<3;r++)for(let c=0;c<3;c++){const d=r*3+c,cx=(c-1)*3.5,cz=(r-1)*3.5;
+  const rim=bx(island,3.2,.2,3.2,0xfbf3dc,cx,.1,cz);
+  const inner=new THREE.Mesh(new THREE.BoxGeometry(2.86,.12,2.86),new THREE.MeshLambertMaterial({color:BASE.clone(),emissive:0x000000}));
+  inner.position.set(cx,.26,cz);inner.receiveShadow=true;island.add(inner);
+  plots.push({d,cx,cz,inner,rim,target:BASE.clone(),rimTarget:RIM.clone(),pulse:0,winner:-1})}
+[[-6.1,-4.4],[-6.0,2.2],[-6.2,5.6],[6.1,-5.4],[6.0,1],[2.4,6.1],[-2.6,6.1],[4.6,-6.1],[-1,-6.1]].forEach(([x,z],i)=>i%3===2?bush(island,x,z):tree(island,x,z,.9+(i%2)*.2));
+[[6.1,4.6],[-4.6,-6.1],[6.1,-2.1]].forEach(([x,z])=>bush(island,x,z));
+
+// parliament island (local +x = screen right, +z = toward viewer)
+const parl=new THREE.Group();parl.position.set(-12.2,0,-12.2);parl.rotation.y=Math.PI/4;world.add(parl);
+stackIsland(parl,11.6,8.6);
+const stone=0xf3ecda,stone2=0xe3d9c2,z0=-2.4;
+bx(parl,7.8,.22,2.8,stone2,0,.11,z0+.2);bx(parl,7.2,.22,2.4,stone,0,.33,z0+.1);
+for(let i=0;i<6;i++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.19,.21,2.2,12),new THREE.MeshLambertMaterial({color:0xfbf8ef}));col.position.set(-2.9+i*1.16,1.54,z0+.55);col.castShadow=true;parl.add(col)}
+bx(parl,6.8,2.4,.4,stone2,0,1.64,z0-.6);
+bx(parl,7.1,.44,2.1,stone,0,2.86,z0+.1);
+{const sh=new THREE.Shape();sh.moveTo(-3.55,0);sh.lineTo(3.55,0);sh.lineTo(0,1.25);sh.lineTo(-3.55,0);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:1.9,bevelEnabled:false});const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xfaf5e7}));m.position.set(0,3.08,z0-.85);m.castShadow=true;parl.add(m)}
+{const drum=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.25,.8,24),new THREE.MeshLambertMaterial({color:stone2}));drum.position.set(0,3.5,z0-1.1);drum.castShadow=true;parl.add(drum);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(1.15,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0x2a9d8f}));dome.position.set(0,3.9,z0-1.1);dome.castShadow=true;parl.add(dome);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.2,6),new THREE.MeshLambertMaterial({color:0x6b7280}));pole.position.set(0,5.6,z0-1.1);parl.add(pole);
+ const flag=new THREE.Mesh(new THREE.BoxGeometry(.75,.42,.04),new THREE.MeshLambertMaterial({color:0x14b8a6}));flag.position.set(.4,5.95,z0-1.1);parl.add(flag)}
+tree(parl,-5,2.6,.85);tree(parl,5,2.6,.85);bush(parl,-5.1,-3.4);bush(parl,5.1,-3.4);
+// 9 seats on an arch in front of the building
+const seatGeo=new THREE.BoxGeometry(.92,.72,.92);
+const seats=[];
+for(let i=0;i<ND;i++){const x=-4.4+i*1.1,z=2.3-1.25*(1-(x/4.4)**2);
+  const m=new THREE.Mesh(seatGeo,new THREE.MeshLambertMaterial({color:0xcfd8e3,transparent:true,opacity:.6}));
+  m.position.set(x,.36,z);m.rotation.y=-x/4.4*.35;m.castShadow=true;parl.add(m);seats.push({m,party:-1,pop:0,world:new THREE.Vector3()})}
+
+// voters (pawns)
+const gBody=new THREE.CylinderGeometry(.22,.36,.62,14),gHead=new THREE.SphereGeometry(.27,16,12),gEye=new THREE.SphereGeometry(.065,8,6),gPup=new THREE.SphereGeometry(.033,8,6),
+  gRing=new THREE.TorusGeometry(.42,.06,8,28),gSel=new THREE.TorusGeometry(.56,.07,8,32);
+const eyeM=new THREE.MeshBasicMaterial({color:0xffffff}),pupM=new THREE.MeshBasicMaterial({color:0x17202c});
+const pawns=[],hitMeshes=[];
+V.forEach(v=>{const g=new THREE.Group();const mat=new THREE.MeshLambertMaterial({color:PARTIES[v.first].col});
+  const body=new THREE.Mesh(gBody,mat);body.position.y=.31;body.castShadow=true;
+  const head=new THREE.Mesh(gHead,mat);head.position.y=.88;head.castShadow=true;
+  [-1,1].forEach(sx=>{const e=new THREE.Mesh(gEye,eyeM);e.position.set(sx*.11,.92,.22);const p=new THREE.Mesh(gPup,pupM);p.position.set(sx*.11,.92,.275);g.add(e,p)});
+  const ring=new THREE.Mesh(gRing,new THREE.MeshBasicMaterial({color:PARTIES[v.second].col}));ring.rotation.x=Math.PI/2;ring.position.y=.05;ring.visible=false;
+  const sel=new THREE.Mesh(gSel,new THREE.MeshBasicMaterial({color:0xffffff}));sel.rotation.x=Math.PI/2;sel.position.y=.04;sel.visible=false;
+  g.add(body,head,ring,sel);world.add(g);
+  const pw={v,g,mat,ring,sel,hop:0,pop:0,moving:false,selected:false};
+  body.userData.pw=head.userData.pw=pw;hitMeshes.push(body,head);pawns.push(pw)});
+const _sp=new THREE.Vector3();
+function slotPos(d,s,out=_sp){const p=plots[d];return out.set(p.cx+((s%3)-1)*.86,.32,p.cz+(Math.floor(s/3)-1)*.86)}
+
+// fit points for camera framing
+const fitPts=[];
+[[-6.8,6.8]].forEach(()=>{for(const x of[-6.8,6.8])for(const z of[-6.8,6.8])for(const y of[-.3,2.6])fitPts.push(new THREE.Vector3(x,y,z))});
+fitPts.push(new THREE.Vector3(0,-5.2,0));
+world.updateMatrixWorld(true);
+for(const x of[-5.9,5.9])for(const z of[-4.4,4.4])for(const y of[-.3,6.6])fitPts.push(parl.localToWorld(new THREE.Vector3(x,y,z)));
+fitPts.push(parl.localToWorld(new THREE.Vector3(0,-4.4,0)));
+seats.forEach(s=>s.m.getWorldPosition(s.world));
+const parlAnchor=parl.localToWorld(new THREE.Vector3(0,6.9,-2.4));
+
+/* ---------------- tweens ---------------- */
+const tweens=[];
+const E={io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,out:t=>1-Math.pow(1-t,3),lin:t=>t};
+function tween(ms,fn,e=E.io){return new Promise(res=>tweens.push({t:0,ms,fn,e,res}))}
+function stepTweens(dt){for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt*1000;const k=Math.min(1,w.t/w.ms);w.fn(w.e(k));if(k>=1){tweens.splice(i,1);w.res()}}}
+function hopPawn(pw,h=.55,delay=0,ms=380){setTimeout(()=>tween(ms,k=>{pw.hop=Math.sin(k*Math.PI)*h},E.lin).then(()=>pw.hop=0),delay)}
+
+/* ---------------- camera ---------------- */
+const cam={az:Math.PI/4,el:Math.atan(1/Math.SQRT2),zoom:1,px:0,py:0,t:new THREE.Vector3(-5.6,1.2,-5.6)};
+let VW=800,VH=600;const _inv=new THREE.Matrix4(),_q=new THREE.Vector3();
+function updateCamera(az){const ce=Math.cos(cam.el);
+  camera.position.set(cam.t.x+Math.sin(az)*ce*80,cam.t.y+Math.sin(cam.el)*80,cam.t.z+Math.cos(az)*ce*80);
+  camera.lookAt(cam.t);camera.updateMatrixWorld();_inv.copy(camera.matrixWorld).invert();
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of fitPts){_q.copy(p).applyMatrix4(_inv);x0=Math.min(x0,_q.x);x1=Math.max(x1,_q.x);y0=Math.min(y0,_q.y);y1=Math.max(y1,_q.y)}
+  let hw=(x1-x0)/2*1.04,hh=(y1-y0)/2*1.1;const cx=(x0+x1)/2,cy=(y0+y1)/2+hh*.05;const asp=VW/VH;
+  if(hw/hh<asp)hw=hh*asp;else hh=hw/asp;hw/=cam.zoom;hh/=cam.zoom;
+  camera.left=cx-hw+cam.px;camera.right=cx+hw+cam.px;camera.top=cy+hh+cam.py;camera.bottom=cy-hh+cam.py;camera.updateProjectionMatrix()}
+let rotating=false;
+function rotateView(dir){if(rotating)return;rotating=true;const a=cam.az;tween(750,k=>cam.az=a+dir*Math.PI/2*k).then(()=>rotating=false);SND.swap()}
+function resize(){const r=stage.getBoundingClientRect();VW=Math.max(1,r.width);VH=Math.max(1,r.height);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(VW,VH,false)}
+new ResizeObserver(resize).observe(stage);resize();
+
+/* ---------------- labels ---------------- */
+const labelsEl=$('#labels');const dl=[];
+for(let d=0;d<ND;d++){const e=document.createElement('div');e.className='dl';labelsEl.appendChild(e);dl.push(e)}
+const plab=document.createElement('div');plab.className='plabel';plab.textContent='Dewan · 9 seats · majority = 5';labelsEl.appendChild(plab);
+function setLabel(d,counts,o={}){const win=o.win??-1,out=o.out??-1;
+  dl[d].innerHTML=`<span class="dn">D${d+1}</span>`+counts.map((n,p)=>`<span class="ch k${p}${win===p?' win':''}${out===p?' out':''}">${n}</span>`).join('')+(o.round?`<span class="rd">R${o.round}</span>`:'')+(o.tie?'<span class="tie">TIE</span>':'');
+  dl[d].classList.add('show')}
+function hideLabels(){dl.forEach(e=>e.classList.remove('show'))}
+const _lp=new THREE.Vector3();
+function toScreen(v){_lp.copy(v).project(camera);return[(_lp.x*.5+.5)*VW,(-_lp.y*.5+.5)*VH]}
+function updateLabels(){plots.forEach((p,i)=>{const[x,y]=toScreen(_sp.set(p.cx,1.75,p.cz));dl[i].style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`});
+  const[x,y]=toScreen(parlAnchor);plab.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}
+
+/* ---------------- ui helpers ---------------- */
+const bannerEl=$('#banner');let bannerT=0;
+function banner(t){if(!t){bannerEl.classList.add('hide');return}bannerEl.textContent=t;bannerEl.classList.remove('hide')}
+const toastEl=$('#toast');let toastT=0;
+function toast(t,ms=2600){toastEl.innerHTML=t;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),ms)}
+const tipEl=$('#tip');let tipT=0;
+function showTip(pw,cx,cy,ms=0){const v=pw.v,r=stage.getBoundingClientRect();
+  tipEl.innerHTML=`<div class="tt">Voter #${v.id+1} · District ${v.d+1}</div>`+v.prefs.map((p,i)=>`<div class="rk"><b>${['1st','2nd','3rd'][i]}</b>${dot(p)}${PN[p]}</div>`).join('');
+  let x=cx-r.left+14,y=cy-r.top+14;if(x>VW-190)x=cx-r.left-190;if(y>VH-110)y=cy-r.top-110;
+  tipEl.style.transform=`translate(${x}px,${y}px)`;tipEl.classList.add('show');clearTimeout(tipT);if(ms)tipT=setTimeout(hideTip,ms)}
+function hideTip(){tipEl.classList.remove('show')}
+
+/* ---------------- visual state ---------------- */
+function setPlotWinner(d,w,dim=false){const p=plots[d];p.winner=w;const pc=w>=0?new THREE.Color(PARTIES[w].col):null;
+  p.target.copy(dim?DIM:pc?BASE.clone().lerp(pc,.55):BASE);p.rimTarget.copy(dim?DIM:pc||RIM);if(w>=0)p.pulse=1}
+function recolor(pw,party){pw.mat.color.setHex(PARTIES[party].col);pw.pop=1;pw.ring.visible=false}
+function resetPawns(){pawns.forEach(pw=>{pw.mat.color.setHex(PARTIES[pw.v.first].col);pw.ring.visible=false})}
+function showRings(){pawns.forEach(pw=>{pw.ring.material.color.setHex(PARTIES[pw.v.second].col);pw.ring.visible=true})}
+function setSeat(i,party){const s=seats[i];s.party=party;if(party<0){s.m.material.color.setHex(0xcfd8e3);s.m.material.opacity=.6}else{s.m.material.color.setHex(PARTIES[party].col);s.m.material.opacity=1;s.pop=1}}
+const tokGeo=new THREE.BoxGeometry(.5,.5,.5);
+function flyToken(from,idx,party){const m=new THREE.Mesh(tokGeo,new THREE.MeshLambertMaterial({color:PARTIES[party].col,emissive:PARTIES[party].col,emissiveIntensity:.35}));m.castShadow=true;world.add(m);
+  const a=from.clone(),b=seats[idx].world.clone();b.y+=.5;const h=4+a.distanceTo(b)*.18;SND.fly();
+  return tween(950,k=>{m.position.lerpVectors(a,b,k);m.position.y+=Math.sin(k*Math.PI)*h;m.rotation.set(k*5,k*7,0);m.scale.setScalar(1-k*.3)}).then(()=>{world.remove(m);m.material.dispose();placeSeat(idx,party)})}
+
+/* ---------------- game state ---------------- */
+const S={step:-1,mode:null,res:null,done:false,cells:Array(ND).fill(-1),plan:[],taken:[],voteGrow:false,
+  swap:false,sel:null,swaps:0,busy:false,mParty:0,mDone:false,coal:new Set(),quiz:[],titleOn:true};
+let runId=0;
+const sleep=(ms,r)=>new Promise(res=>setTimeout(()=>res(r===runId),ms));
+function clearSeats(){seats.forEach((_,i)=>setSeat(i,-1));S.cells=Array(ND).fill(-1)}
+function placeSeat(idx,party){setSeat(idx,party);S.cells[idx]=party;SND.seat(party);renderResults()}
+function planSeats(seatsByParty){S.plan=[];[0,1,2].forEach(p=>{for(let i=0;i<seatsByParty[p];i++)S.plan.push(p)});S.taken=[]}
+function takeSeat(p){const i=S.plan.findIndex((q,k)=>q===p&&!S.taken[k]);S.taken[i]=true;return i}
+const plotTop=d=>new THREE.Vector3(plots[d].cx,1.4,plots[d].cz);
+
+function quiet(){runId++;S.mode=null;S.res=null;S.done=false;resetPawns();clearSeats();plots.forEach(p=>setPlotWinner(p.d,-1));hideLabels();renderResults();renderTabs()}
+
+async function runMode(mode,opts={}){
+  const r=++runId,inst=!!opts.instant;const pause=ms=>inst?Promise.resolve(true):sleep(ms,r);
+  S.mode=mode;S.done=false;renderTabs();resetPawns();clearSeats();hideLabels();
+  plots.forEach(p=>setPlotWinner(p.d,-1,mode==='pr'));
+  const res=mode==='fptp'?fptp():mode==='pr'?pr():irv();S.res=res;planSeats(res.seats);renderResults();
+  if(!inst)renderWidget();
+  const say=t=>{if(!inst)banner(t)};
+  if(mode==='fptp'){
+    say('FPTP: one winner per district. Every other vote there is wasted');
+    for(let d=0;d<ND;d++){const w=res.win[d];
+      pawns.filter(pw=>pw.v.d===d).forEach((pw,i)=>!inst&&hopPawn(pw,.45,i*22));
+      setLabel(d,res.tallies[d],{win:w,tie:w<0});setPlotWinner(d,w);
+      if(w>=0){const i=takeSeat(w);inst?placeSeat(i,w):flyToken(plotTop(d),i,w)}
+      if(!await pause(420))return}
+    if(!await pause(1000))return;
+  }else if(mode==='pr'){
+    say('PR: districts are ignored. All 81 ballots go into one national pool');
+    if(!await pause(600))return;
+    const groups=[0,1,2].map(p=>pawns.filter(pw=>pw.v.first===p));
+    for(const p of[0,1,2])for(let k=0;k<res.seats[p];k++){
+      const chunk=groups[p].slice(k*9,k*9+9),left=k>=res.base[p];
+      if(!inst)chunk.forEach((pw,i)=>hopPawn(pw,.75,i*28));
+      const c=new THREE.Vector3();chunk.forEach(pw=>c.add(pw.g.position));c.multiplyScalar(1/Math.max(1,chunk.length));c.y+=1.3;
+      const i=takeSeat(p);
+      if(inst)placeSeat(i,p);else{setTimeout(()=>flyToken(c,i,p),280);if(left)toast(`Last seat: ${PN[p]} has the biggest leftover (${res.rem[p]} ballots)`,3200)}
+      if(!await pause(left?1500:620))return}
+    if(!await pause(1100))return;
+  }else{
+    say('Ranked-choice: if nobody has over half, last place is knocked out');
+    showRings();
+    if(!await pause(1500))return;
+    const maxR=Math.max(...res.rounds.map(x=>x.length));
+    for(let ri=0;ri<maxR;ri++){
+      for(let d=0;d<ND;d++){const rd=res.rounds[d][ri];if(!rd)continue;
+        setLabel(d,rd.counts,{win:rd.winner??-1,out:rd.out??-1,round:ri+1});if(rd.winner!==undefined)setPlotWinner(d,rd.winner);else plots[d].pulse=1}
+      if(!inst)SND.pop();
+      if(!await pause(1300))return;
+      let any=false;
+      for(let d=0;d<ND;d++){const rd=res.rounds[d][ri];if(!rd||rd.out===undefined)continue;const nx=res.rounds[d][ri+1];
+        pawns.filter(pw=>pw.v.d===d&&rd.top.get(pw.v.id)===rd.out).forEach((pw,i)=>{any=true;const to=nx.top.get(pw.v.id);
+          if(inst)recolor(pw,to);else{hopPawn(pw,.9,i*140+d*40,520);setTimeout(()=>{recolor(pw,to);SND.hop()},i*140+d*40+260)}})}
+      if(any)say('Their ballots move to their 2nd choice (the ring at their feet)');
+      if(any&&!await pause(1300))return}
+    for(let d=0;d<ND;d++){const w=res.win[d];const i=takeSeat(w);inst?placeSeat(i,w):flyToken(plotTop(d),i,w);if(!await pause(260))return}
+    if(!await pause(1000))return;
+  }
+  S.done=true;renderResults();
+  if(!inst){SND.win();if(S.step===5)banner('Tap a voter, then tap one in another district to swap them');else banner('')}
+  renderWidget();
+}
+
+/* ---------------- swaps / gerrymandering ---------------- */
+const MISSIONS=[{p:0,goal:6,txt:`Make ${pn(0)} win <b>6 of 9</b> seats`},{p:1,goal:7,txt:`Make ${pn(1)} win <b>7 of 9</b> seats`}];
+function selectPawn(pw){if(S.sel){S.sel.selected=false;S.sel.sel.visible=false}S.sel=pw;if(pw){pw.selected=true;pw.sel.visible=true;SND.pop()}}
+async function doSwap(a,b){if(S.busy)return;S.busy=true;selectPawn(null);hideTip();
+  const pa=slotPos(a.v.d,a.v.s,new THREE.Vector3()),pb=slotPos(b.v.d,b.v.s,new THREE.Vector3());
+  [a.v.d,b.v.d]=[b.v.d,a.v.d];[a.v.s,b.v.s]=[b.v.s,a.v.s];a.moving=b.moving=true;SND.swap();
+  await Promise.all([tween(800,k=>{a.g.position.lerpVectors(pa,pb,k);a.g.position.y+=Math.sin(k*Math.PI)*2.2}),tween(800,k=>{b.g.position.lerpVectors(pb,pa,k);b.g.position.y+=Math.sin(k*Math.PI)*1.2})]);
+  a.moving=b.moving=false;a.pop=b.pop=1;S.swaps++;S.busy=false;
+  await runMode(S.mode||'fptp',{instant:true});checkMission()}
+function layoutChanged(){return V.some(v=>v.d!==v.d0||v.s!==v.s0)}
+async function resetLayout(animate=true){if(!layoutChanged()){S.swaps=0;return}
+  const moved=pawns.filter(pw=>pw.v.d!==pw.v.d0||pw.v.s!==pw.v.s0);
+  const from=moved.map(pw=>pw.g.position.clone());
+  V.forEach(v=>{v.d=v.d0;v.s=v.s0});S.swaps=0;
+  if(animate){moved.forEach(pw=>pw.moving=true);SND.swap();
+    await tween(700,k=>moved.forEach((pw,i)=>{pw.g.position.lerpVectors(from[i],slotPos(pw.v.d,pw.v.s),k);pw.g.position.y+=Math.sin(k*Math.PI)*1.5}));moved.forEach(pw=>pw.moving=false)}}
+function checkMission(){const m=MISSIONS[S.mParty];const got=fptp().seats[m.p];
+  if(got>=m.goal&&!S.mDone){S.mDone=true;SND.win();toast(`Mission done in ${S.swaps} swap${S.swaps===1?'':'s'}!`)}
+  renderWidget()}
+async function showMe(){if(S.busy)return;S.mDone=false;await resetLayout();await runMode('fptp',{instant:true});
+  const f=(d,p)=>pawns.find(pw=>pw.v.d===d&&pw.v.first===p);
+  const pairs=S.mParty===0?[[0,0,1,1],[6,0,4,1]]:[[0,1,3,0],[6,1,7,0]];
+  for(const[d1,p1,d2,p2]of pairs){const a=f(d1,p1),b=f(d2,p2);selectPawn(a);await new Promise(r=>setTimeout(r,500));await doSwap(a,b);await new Promise(r=>setTimeout(r,450))}}
+
+/* ---------------- pointer input ---------------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(x,y){const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(hitMeshes,false)[0];return h?h.object.userData.pw:null}
+const ptrs=new Map();let down=null,pinch=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pdist=()=>{const[a,b]=[...ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+canvas.addEventListener('pointerdown',e=>{if(S.titleOn)return;canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)down={x:e.clientX,y:e.clientY,moved:false,pw:pick(e.clientX,e.clientY),px:cam.px,py:cam.py};
+  else if(ptrs.size===2){pinch={d:pdist(),z:cam.zoom};down=null}});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}
+  if(pinch&&ptrs.size===2){cam.zoom=clamp(pinch.z*pdist()/pinch.d,.7,2.6);return}
+  if(down&&ptrs.size===1){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>6)down.moved=true;
+    if(down.moved&&!down.pw){const upp=(camera.right-camera.left)/VW;cam.px=clamp(down.px-dx*upp,-14,14);cam.py=clamp(down.py+dy*upp,-14,14);canvas.style.cursor='grabbing'}return}
+  if(e.pointerType==='mouse'&&!S.titleOn){const pw=pick(e.clientX,e.clientY);canvas.style.cursor=pw?'pointer':'grab';if(pw)showTip(pw,e.clientX,e.clientY);else hideTip()}});
+function endPtr(e){if(down&&!down.moved&&down.pw)clickPawn(down.pw,e);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;down=null;canvas.style.cursor='grab'}
+canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);down=null;pinch=null});
+canvas.addEventListener('pointerleave',()=>{if(!down)hideTip()});
+canvas.addEventListener('wheel',e=>{if(S.titleOn)return;e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(-e.deltaY*.0012),.7,2.6)},{passive:false});
+function clickPawn(pw,e){
+  if(!S.swap){hopPawn(pw,.6);SND.hop();showTip(pw,e.clientX,e.clientY,2600);return}
+  if(S.busy)return;
+  if(!S.sel){selectPawn(pw);showTip(pw,e.clientX,e.clientY,2200);banner('Now tap a voter in a different district');return}
+  if(S.sel===pw){selectPawn(null);banner('Tap a voter, then tap one in another district to swap them');return}
+  if(S.sel.v.d===pw.v.d){selectPawn(pw);toast('Same district. Pick a voter from a different district.');SND.err();return}
+  doSwap(S.sel,pw).then(()=>banner('Tap a voter, then tap one in another district to swap them'))}
+
+/* ---------------- panel rendering ---------------- */
+function renderResults(){const el=$('#results');if(S.step<1||S.step>5){el.hidden=true;return}el.hidden=false;
+  const nat=national(),tv=V.length;
+  let h=`<div class="rt"><span>Votes</span><span class="sub">${tv} ballots · 1st choices</span></div>
+  <div class="bar">${nat.map((n,p)=>`<div class="seg" id="vs${p}" style="width:${S.voteGrow?n/tv*100:0}%;background:var(--c${p})">${Math.round(n/tv*1000)/10}%</div>`).join('')}</div>
+  <div class="leg">${nat.map((n,p)=>`<span>${dot(p)}${PN[p]} <b>${n}</b></span>`).join('')}</div>`;
+  if(S.mode&&S.res){const sc=[0,0,0];S.cells.forEach(p=>p>=0&&sc[p]++);
+    h+=`<div class="rt"><span>Seats in the Dewan</span><span class="sub">${{fptp:'First-past-the-post',pr:'Proportional',irv:'Ranked-choice'}[S.mode]}</span></div>
+    <div class="cells">${S.cells.map(p=>`<div class="cell${p>=0?' f':''}" style="${p>=0?`background:var(--c${p})`:''}"></div>`).join('')}</div>
+    <div class="cnote"><span>${sc.map((n,p)=>`${PN[p]} ${n}`).join(' · ')}</span><span>majority = 5</span></div>`;
+    if(S.done){const mm=mismatch(S.res.seats);const maj=S.res.seats.findIndex(n=>n>=5);
+      h+=`<div class="mm"><div class="lab"><span>Vote–seat mismatch</span><b>${mm} pts</b></div><div class="meter"><i style="width:${Math.max(4,mm*2.5)}%"></i></div><div class="cnote"><span>0 = seats match votes exactly</span></div></div>
+      <div class="gov">${maj>=0?`${dot(maj)} ${PN[maj]} has ${S.res.seats[maj]} seats and governs alone.`:'No party has 5 seats, so they must form a coalition.'}</div>`}
+    if(S.step===5)h+=`<div class="mx">${MODE_TXT[S.mode]}</div>`}
+  el.innerHTML=h;
+  if(S.step>=1&&!S.voteGrow){S.voteGrow=true;requestAnimationFrame(()=>requestAnimationFrame(()=>nat.forEach((n,p)=>{const s=$('#vs'+p);if(s)s.style.width=n/tv*100+'%'})))}}
+const MODE_TXT={fptp:'One winner per district. Most votes wins, even without a majority.',pr:'Seats follow the national vote: every 9 ballots earn 1 seat. Districts do not matter.',irv:'Voters rank parties. Last place is knocked out and those ballots move to the next choice.'};
+function renderTabs(){const w=$('#tabsWrap');if(S.step!==5){w.innerHTML='';return}
+  w.innerHTML=`<div class="tabs" role="tablist" aria-label="Electoral system">${[['fptp','FPTP','most votes'],['pr','PR','proportional'],['irv','Ranked','choice']].map(([m,a,b])=>`<button role="tab" aria-selected="${S.mode===m}" class="${S.mode===m?'on':''}" data-m="${m}">${a}<small>${b}</small></button>`).join('')}</div>`;
+  w.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(S.busy)return;selectPawn(null);runMode(b.dataset.m)})}
+
+const QUIZ=[
+ {q:`In FPTP, ${PN[1]} won 5 seats with 37% of the votes while ${PN[0]} won 4 seats with 41%. Why?`,o:['Some ballots were lost in the count','Seats are won district by district, so the national total does not decide',`${PN[1]} voters turned out more`],a:1,e:'Only the winner in each district gets anything. Votes for losing candidates do not add up anywhere.'},
+ {q:`Which system lets ${PN[2]} (22% of votes, spread thinly everywhere) win seats?`,o:['Proportional representation','First-past-the-post','Neither'],a:0,e:'PR counts votes nationally, so being spread out does not hurt. The trade-off is that one party rarely wins a majority alone, so coalitions form.'},
+ {q:'You moved voters between districts and the seats changed, though no one changed their vote. What is this called?',o:['Filibustering','Proportional swing','Gerrymandering'],a:2,e:'Gerrymandering means drawing district lines to waste the other side\'s votes, by packing them into a few districts or cracking them across many.'},
+ {q:"Malaysia's Dewan Rakyat has 222 seats. How many does a party or coalition need for a simple majority?",o:['112','111','148'],a:0,e:'112 is more than half of 222. 148 is a two-thirds majority, which is needed to amend most of the Federal Constitution.'}];
+
+const STEPS=[
+ {t:'Welcome to Negara Mini',e:'Level 5 · Elections',body:()=>`<p>Your tiny country just held its first election. <b>81 voters</b> live in <b>9 districts</b>, and Parliament has <b>9 seats</b>.</p>
+   <p>Three parties ran: ${pn(0)}, ${pn(1)} and ${pn(2)}. Each voter's colour is their 1st choice.</p>
+   <p>Every ballot ranks all three parties. <b>Hover over or tap any voter</b> to read their ballot.</p>
+   <p>The big question: everyone has voted, so who <i>wins</i>? It depends on the rules.</p>`,
+  enter:()=>{quiet();banner('Hover or tap a voter to read their ballot')}},
+ {t:'Count the ballots',e:'Step 1',body:()=>`<p>Before any rules, here are the raw numbers. Watch the voters stand up party by party.</p>
+   <p>${pn(0)} has the most votes: <b>33 of 81</b>. ${pn(1)} has 30 and ${pn(2)} has 18.</p>
+   <p>So ${pn(0)} should get the most seats... right? Let's test three different election rules on the <b>same ballots</b>.</p>`,
+  enter:async()=>{quiet();S.voteGrow=false;renderResults();banner('Counting all 81 ballots');const r=runId;
+    for(const p of[0,1,2]){pawns.filter(pw=>pw.v.first===p).forEach((pw,i)=>hopPawn(pw,.7,i*18));SND.seat(p);if(!await sleep(900,r))return}banner('')}},
+ {t:'Rule 1: First-past-the-post',e:'Step 2 · FPTP',body:()=>`<p>The country is cut into districts. In each district, the party with the <b>most votes</b> wins the seat. Every other vote in that district elects nobody.</p>
+   <div class="my"><b class="h">In Malaysia</b>This is how the Dewan Rakyat is elected: 222 districts (constituencies), one MP each.</div>`,
+  enter:()=>runMode('fptp'),
+  after:()=>S.done?`<div class="insight"><b class="h">Surprise</b>${pn(1)} got <b>fewer votes</b> than ${pn(0)} but <b>more seats</b>, so it governs alone. ${pn(2)} won 22% of the votes and <b>0 seats</b>.</div>`:''},
+ {t:'Rule 2: Proportional representation',e:'Step 3 · PR',body:()=>`<p>Now forget districts. All ballots go into one national pool, and <b>every 9 ballots earn 1 seat</b> (81 ballots ÷ 9 seats).</p>
+   <p>Seats left over go to the parties with the biggest remainders.</p>`,
+  enter:()=>{S.coal=new Set();return runMode('pr')},
+  after:()=>{if(!S.done)return'';const r=S.res;return`<div class="card"><div class="rt"><span>The maths</span><span class="sub">quota = 9 ballots</span></div>
+    <table class="qt"><tr><th>Party</th><th>Ballots</th><th>÷ 9</th><th>Leftover</th><th>Seats</th></tr>
+    ${[0,1,2].map(p=>`<tr class="${r.seats[p]>r.base[p]?'x':''}"><td>${dot(p)} ${PN[p]}</td><td>${r.nat[p]}</td><td>${r.base[p]}</td><td>${r.rem[p]}</td><td><b>${r.seats[p]}</b></td></tr>`).join('')}</table>
+    <div class="cnote"><span>Highlighted row got the leftover seat</span></div></div>
+    <div class="card"><div class="rt"><span>Form a government</span><span class="sub">needs 5 of 9 seats</span></div>
+    <p style="margin:0;font-size:13.5px;line-height:1.5">Nobody has a majority. Pick parties to join a coalition:</p>
+    <div class="coal">${[0,1,2].map(p=>`<button data-p="${p}" class="${S.coal.has(p)?'on':''}" aria-pressed="${S.coal.has(p)}">${dot(p)}${PN[p]} · ${r.seats[p]}</button>`).join('')}</div>
+    ${coalText()}</div>
+    <div class="insight"><b class="h">Trade-off</b>Seats now match votes almost exactly, and ${pn(2)} gets a voice. But no single party can govern alone, so deals between parties decide who rules.</div>`},
+  mount:()=>document.querySelectorAll('.coal button').forEach(b=>b.onclick=()=>{const p=+b.dataset.p;S.coal.has(p)?S.coal.delete(p):S.coal.add(p);SND.pop();renderWidget()})},
+ {t:'Rule 3: Ranked-choice voting',e:'Step 4 · IRV',body:()=>`<p>Back to districts, but now the ranking matters. If no party has <b>more than half</b> a district's votes, last place is knocked out.</p>
+   <p>Those ballots move to each voter's <b>2nd choice</b>, shown by the coloured ring at their feet. Repeat until someone passes half.</p>`,
+  enter:()=>runMode('irv'),
+  after:()=>S.done?`<div class="insight"><b class="h">Same ballots, third result</b>${pn(0)} now wins 5 seats and ${pn(1)} 4. ${pn(2)} voters mostly ranked ${pn(0)} second, and in close districts that tipped the result.</div>`:''},
+ {t:'Who draws the lines?',e:'Step 5 · Sandbox',body:()=>`<p>Nobody changes their vote here. But someone decides <b>where the district lines go</b>, and that alone can change who governs.</p>
+   <p>Tap a voter, then tap a voter in another district to <b>swap</b> them. The seats update live. Use the tabs to see if the other rules can be tricked too.</p>
+   <div class="my"><b class="h">In Malaysia</b>The Election Commission (SPR) reviews constituency boundaries. Parliament then votes on its proposals.</div>`,
+  enter:async()=>{S.mDone=false;S.swaps=0;await resetLayout(false);await runMode('fptp',{instant:true});S.swap=true;banner('Tap a voter, then tap one in another district to swap them');renderWidget()},
+  after:()=>missionHTML(),mount:()=>{document.querySelectorAll('.seg2 button').forEach(b=>b.onclick=async()=>{if(S.busy)return;S.mParty=+b.dataset.p;S.mDone=false;await resetLayout();await runMode(S.mode||'fptp',{instant:true});renderWidget()});
+    const rs=$('#mReset'),sm=$('#mShow');if(rs)rs.onclick=async()=>{if(S.busy)return;S.mDone=false;selectPawn(null);await resetLayout();await runMode(S.mode||'fptp',{instant:true});renderWidget()};
+    if(sm)sm.onclick=()=>{selectPawn(null);showMe()}}},
+ {t:'Quick check',e:'Step 6 · Quiz',body:()=>`<p>Four questions. Tap an answer to see why it is right or wrong.</p>`,
+  enter:()=>{S.swap=false;selectPawn(null);banner('');if(S.quiz.length!==QUIZ.length)S.quiz=QUIZ.map(()=>-1)},
+  after:()=>QUIZ.map((q,i)=>{const a=S.quiz[i];return`<div class="card q"><div class="qq">${i+1}. ${q.q}</div>${q.o.map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${a<0?'':j===q.a?'right':j===a?'wrong':''}" ${a>=0?'disabled':''}>${o}</button>`).join('')}${a>=0?`<div class="ex">${a===q.a?'<b style="color:var(--good)">Correct.</b> ':'<b style="color:var(--bad)">Not quite.</b> '}${q.e}</div>`:''}</div>`}).join(''),
+  mount:()=>document.querySelectorAll('.q button[data-q]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,o=+b.dataset.o;S.quiz[i]=o;o===QUIZ[i].a?SND.win():SND.err();renderWidget();renderNav()})},
+ {t:'Level complete',e:'Level 5 · Pilihan Raya',body:()=>{const sc=S.quiz.filter((a,i)=>a===QUIZ[i].a).length;return`<div class="stars" aria-label="${sc} of 4">${'★'.repeat(sc)}<span style="opacity:.25">${'★'.repeat(4-sc)}</span></div>
+   <p>You scored <b>${sc}/4</b>. What you saw on one set of 81 ballots:</p>
+   <ul class="tk"><li><b>Rules decide winners.</b> The same votes produced three different Parliaments.</li>
+   <li><b>FPTP</b> is simple and gives every district its own MP, but it wastes votes and can hand power to the party with fewer votes.</li>
+   <li><b>PR</b> matches seats to votes, but usually needs coalitions.</li>
+   <li><b>Ranked-choice</b> keeps districts and lets second choices count.</li>
+   <li><b>Whoever draws the lines</b> can tilt FPTP without changing a single vote.</li></ul>`},
+  enter:()=>{quiet();S.swap=false;banner('');SND.win()},
+  after:()=>`<div class="card"><div class="rt"><span>Next level</span><span class="sub">coming soon</span></div><p style="margin:0;font-size:13.5px;line-height:1.5"><b>Level 6 · Pecah Kuasa</b>. Carry a bill through the executive, legislature and judiciary, and see who can stop it.</p></div>`}
+];
+function coalText(){const r=S.res;if(!r||r.kind!=='pr')return'';const sum=[...S.coal].reduce((a,p)=>a+r.seats[p],0);
+  if(!S.coal.size)return`<div class="cres">0 seats selected</div>`;
+  const names=[...S.coal].map(p=>PN[p]).join(' + ');
+  return sum>=5?`<div class="cres ok">${names} = ${sum} seats. Government formed!</div>`:`<div class="cres">${names} = ${sum} seats. Not enough yet.</div>`}
+function missionHTML(){const m=MISSIONS[S.mParty];const got=fptp().seats[m.p];
+  return`<div class="card mission"><h4>Mission: draw the map</h4>
+   <div class="seg2">${MISSIONS.map((x,i)=>`<button data-p="${i}" class="${S.mParty===i?'on':''}" aria-pressed="${S.mParty===i}">Help ${PN[x.p]}</button>`).join('')}</div>
+   <p>${m.txt} under FPTP, only by swapping voters between districts. Experts need 2 swaps.</p>
+   <div class="mstat"><div>Swaps<b>${S.swaps}</b></div><div>${PN[m.p]} seats<b>${got}</b></div><div>Goal<b>${m.goal}</b></div></div>
+   <div class="row"><button class="btn" id="mReset">Reset map</button><button class="btn" id="mShow">Show me how</button></div></div>
+   ${S.mDone?`<div class="insight"><b class="h">That's gerrymandering</b>You moved a few voters out of ${PN[m.p]}'s safe districts into close ones. ${PN[m.p]} now wins more narrow races, and the other side's votes pile up where they are wasted. Switch to the <b>PR</b> tab: the map trick does nothing there.</div>`:''}`}
+function renderStepCard(){const st=STEPS[S.step];
+  $('#stepCard').innerHTML=`<div class="prog">${STEPS.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('')}</div><div class="eyebrow">${st.e}</div><div class="st">${st.t}</div><div class="sx">${st.body()}</div>`}
+function renderWidget(){const st=STEPS[S.step];if(!st)return;$('#widget').innerHTML=st.after?`<div style="display:flex;flex-direction:column;gap:12px">${st.after()}</div>`:'';st.mount&&st.mount()}
+function canNext(){if(S.step===6)return S.quiz.every(a=>a>=0);return true}
+function renderNav(){const n=$('#nav');if(S.step<0){n.innerHTML='';return}
+  const last=S.step===STEPS.length-1;
+  const lab=['Count the ballots →','Try rule 1: FPTP →','Try rule 2: PR →','Try rule 3: Ranked →','Redraw the map →','Take the quiz →','See results →',''][S.step];
+  n.innerHTML=`<button class="btn" id="bBack" ${S.step===0?'disabled':''}>← Back</button>`+(last?`<button class="btn primary" id="bReplay">Play again</button><button class="btn" id="bMap">Level map</button>`:`<button class="btn primary" id="bNext" ${canNext()?'':'disabled'}>${lab}</button>`);
+  $('#bBack').onclick=()=>goStep(S.step-1);
+  if(last){$('#bReplay').onclick=()=>{S.quiz=[];goStep(0)};$('#bMap').onclick=showTitle}else $('#bNext').onclick=()=>goStep(S.step+1)}
+async function goStep(i){if(S.busy)return;i=clamp(i,0,STEPS.length-1);
+  if(i<5){S.swap=false;selectPawn(null);if(layoutChanged())await resetLayout(false)}
+  S.step=i;hideTip();$('#panelScroll').classList.toggle('wfirst',i===5);renderStepCard();renderNav();renderTabs();$('#widget').innerHTML='';renderResults();
+  $('#panelScroll').scrollTop=0;await STEPS[i].enter();renderWidget();renderResults();renderTabs()}
+
+/* ---------------- title / level map ---------------- */
+const LEVELS=[['Pulau Tanpa Hukum','State of nature'],['Kontrak Sosial','Social contract'],['Ideologi','Ideologies'],['Rejim','Regime types'],['Pilihan Raya','Electoral systems'],['Pecah Kuasa','Separation of powers'],['Parti & Gabungan','Parties & coalitions'],['Dunia','International relations']];
+$('#levels').innerHTML=LEVELS.map(([nm,en],i)=>`<button class="lv ${i===4?'play':'lock'}" data-i="${i}"><span class="n">${i===4?'▶ ':'🔒 '}Level ${i+1}</span><span class="nm">${nm}</span><span class="en">${en}</span></button>`).join('');
+document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{if(+b.dataset.i===4)startGame();else{toast(`Level ${+b.dataset.i+1} gets built once the syllabus is mapped.`);SND.err()}});
+function startGame(){S.titleOn=false;$('#title').classList.add('hide');SND.pop();goStep(S.step>=0?S.step:0)}
+function showTitle(){S.titleOn=true;$('#title').classList.remove('hide');banner('');hideTip()}
+$('#bStart').onclick=startGame;$('#bMenu').onclick=showTitle;
+$('#bLab').onclick=e=>{const off=labelsEl.style.visibility!=='hidden';labelsEl.style.visibility=off?'hidden':'';e.currentTarget.classList.toggle('off',off);SND.pop()};
+$('#bRotL').onclick=()=>rotateView(-1);$('#bRotR').onclick=()=>rotateView(1);
+$('#bSnd').onclick=e=>{muted=!muted;e.currentTarget.classList.toggle('off',muted);if(!muted)SND.pop()};
+$('#stepCard').innerHTML=`<div class="eyebrow">Negara Mini</div><div class="st">Press Play to start</div><div class="sx"><p>Level 5 teaches how electoral systems turn votes into seats, using one island and 81 voters.</p></div>`;
+
+/* ---------------- loop ---------------- */
+const clock=new THREE.Clock();let T=0;
+function frame(){const dt=Math.min(clock.getDelta(),.05);T+=dt;stepTweens(dt);
+  const az=cam.az+(S.titleOn?Math.sin(T*.22)*.22:0);updateCamera(az);
+  for(const pw of pawns){
+    if(!pw.moving){slotPos(pw.v.d,pw.v.s,pw.g.position);pw.g.position.y+=pw.hop+(pw.selected?.3+Math.sin(T*6)*.05:0)}
+    pw.g.rotation.y=az;pw.pop=Math.max(0,pw.pop-dt*3);const b=1+pw.pop*.22+(pw.selected?.1:0);pw.g.scale.set(b,b*(1+Math.sin(T*2.2+pw.v.id)*.02),b)}
+  for(const p of plots){p.inner.material.color.lerp(p.target,Math.min(1,dt*6));p.rim.material.color.lerp(p.rimTarget,Math.min(1,dt*6));p.pulse=Math.max(0,p.pulse-dt*1.6);p.inner.material.emissive.setScalar(p.pulse*.28)}
+  for(const s of seats){s.pop=Math.max(0,s.pop-dt*2.5);s.m.scale.setScalar(1+Math.sin(s.pop*Math.PI)*.35);s.m.position.y=.36+Math.sin(s.pop*Math.PI)*.4}
+  renderer.render(scene,camera);updateLabels();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.NM={V,fptp,pr,irv,S,goStep,runMode};
+})();
+</script>
+
+</body></html>
